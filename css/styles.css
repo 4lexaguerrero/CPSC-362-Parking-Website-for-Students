@@ -55,7 +55,7 @@ a {
   color: var(--white);
 }
 
-.nav_lblacks {
+.nav_links {
   display: flex;
   gap: 12px;
 }
@@ -180,6 +180,8 @@ a {
   font-family: var(--font-board);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
+  margin: 0;
+  font-weight: 400;
 }
 
 .board-updated {

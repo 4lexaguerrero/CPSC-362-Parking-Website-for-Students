@@ -22,17 +22,17 @@
       <section class="hero">
         <div class="hero_content">
           <h1>Welcome to Spotter</h1>
-          <p>See the actual number of parking spots, get updated on the status of
-            each structure and log where you parked to help fellow students.</p>
+          <p>Check sample parking information for campus structures, then log
+            where you parked so you can find it later.</p>
           <div class="hero_count">
-            <a href="#board" class="livecountbtn">See live counts</a>
+            <a href="#board" class="livecountbtn">View sample board</a>
           </div>
         </div>
 
-        <div class="board" id="board" aria-label="Live parking structure counts">
+        <section class="board" id="board" aria-labelledby="board-heading">
           <div class="board-head">
-            <span class="board-title">Live Structure Counts</span>
-            <span class="board-updated">Updated <time id="last-updated">2 min ago</time></span>
+            <h2 class="board-title" id="board-heading">Sample Structure Data</h2>
+            <span class="board-updated">Illustrative only · not live availability</span>
           </div>
 
           <ul class="board_rows">
@@ -48,15 +48,16 @@
               <span class="row-name">Eastside North</span>
               <span class="row-count">391</span>
             </li>
-            <li class="board_row" data-status="open">
+            <li class="board_row" data-status="full">
               <span class="row-name">Eastside South</span>
               <span class="row-count">Full</span>
             </li>
             <li class="board_row" data-status="open">
               <span class="row-name">S8 / S10</span>
               <span class="row-count">47</span>
+            </li>
           </ul>
-        </div>
+        </section>
       </section>
 
       <section class="how-it-works">
@@ -64,18 +65,23 @@
         <ol class="how-steps">
           <li>
             <span class="how-num"></span>
-            <h3>Park</h3>
-            <p>Park into whichever structure you choose that has room.</p>
+            <h3>Choose a structure</h3>
+            <p>
+              Use the sample board as a visual preview, not as current availability.
+            </p>
           </li>
           <li>
             <span class="how-num"></span>
-            <h3>Log it</h3>
-            <p>Log into your account and enter the structure and level you're on.</p>
+            <h3>Log your spot</h3>
+            <p>Sign in and save the structure and level where you parked.</p>
           </li>
           <li>
             <span class="how-num"></span>
-            <h3>See real counts</h3>
-            <p>Your report blends with everyone else's live</p>
+            <h3>Find it later</h3>
+            <p>
+              Return to your dashboard to see your active spot and recent parking
+              history.
+            </p>
           </li>
         </ol>
       </section>
@@ -87,7 +93,7 @@
 
     <footer class="site_footer">
       <div class="inner_footer">
-        <p>Built by CSUF students fro CSUF students</p>
+        <p>Built by CSUF students for CSUF students</p>
       </div>
     </footer>
   </body>

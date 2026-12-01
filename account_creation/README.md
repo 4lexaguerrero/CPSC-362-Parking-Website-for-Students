@@ -18,9 +18,9 @@ Pass a different path to `SQLiteUserRepository` to choose another database file.
 
 ## How to run the tests
 
+Run this command from the repository root:
+
 ```bash
-cd account_creation
-pip install -r requirements.txt
-python -m unittest discover -s tests -v
+python -m unittest discover -s account_creation/tests -v
 ```
 

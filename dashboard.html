@@ -11,7 +11,7 @@
 
     <header class="site_header">
       <div class="inner_header">
-        <a href="/"class="title1">Titan Spot Watch</a>
+        <a href="/" class="title1">Titan Spot Watch</a>
         <nav class="nav_links">
           <span class="nav_greeting">Hi, {{ first_name }}</span>
           <a href="/dashboard" class="loginbtn">Dashboard</a>
@@ -72,16 +72,19 @@
           </form>
         </section>
 
-        <section class="board" aria-label="Live aprking structure counts">
-          <div class="board-header">
-            <span class="board-title">Live Structure Counts</span>
-            <span class="board-updated">Open spots · student reports</span>
+        <section class="board" aria-labelledby="availability-heading">
+          <div class="board-head">
+            <h2 class="board-title" id="availability-heading">Parking availability</h2>
+            <span class="board-updated">Live campus data is not connected</span>
           </div>
 
-          <p class="dash_hint">Parking reports are saved to your account history.</p>
+          <p class="dash_hint">
+            The sample figures on the home page are not current availability.
+            Your parking reports are saved to your account history.
+          </p>
         </section>
 
-        <section class="dash_card dash_wide" aria-labeledby="history-heading">
+        <section class="dash_card dash_wide" aria-labelledby="history-heading">
           <h2 id="history-heading">Your recent parking</h2>
           {% if recent %}
           <ul class="history_list">
