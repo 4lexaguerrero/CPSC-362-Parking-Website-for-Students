@@ -1,0 +1,4 @@
+Parking refresh: HTTP 503
+All tests passed (normalization, statuses, demo, configuration, mocked live success and HTTP failure).
+CSUF API: Upstream HTTP 503
+Server tests passed: concurrent requests, cache interval, failure caching, static routes.
