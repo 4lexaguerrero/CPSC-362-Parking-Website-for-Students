@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ title }} · Spotter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+
+    <header class="site_header">
+      <div class="inner_header">
+        <a href="/" class="brand" aria-label="Titan Spot Watch home">
+          <span class="brand_mark" aria-hidden="true">P</span>
+          <span class="brand_text">Titan Spot Watch</span>
+        </a>
+        <nav class="nav_links">
+          {% if session.get('user_id') %}
+          <a href="/dashboard" class="signupbtn">Dashboard</a>
+          {% else %}
+          <a href="/login" class="loginbtn">Log in</a>
+          <a href="/signup" class="signupbtn">Sign up</a>
+          {% endif %}
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="error_page">
+        <img src="{{ url_for('static', filename='img/eastside-south.svg') }}" alt="" />
+        <h1>{{ title }}</h1>
+        <p>{{ message }}</p>
+        <a href="/" class="accountbtn">Back to home</a>
+      </section>
+    </main>
+
+    <footer class="site_footer">
+      <div class="inner_footer">
+        <a href="/" class="brand brand_small">
+          <span class="brand_mark" aria-hidden="true">P</span>
+          <span class="brand_text">Titan Spot Watch</span>
+        </a>
+        <p>Built by CSUF students for CSUF students · CPSC 362 project</p>
+      </div>
+    </footer>
+  </body>
+</html>

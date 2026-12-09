@@ -34,7 +34,7 @@ class AccountServiceTests(unittest.TestCase):
             self.service.create_account(
                 first_name="Jose",
                 last_name="Garcia",
-                email="jose@csu.fullerton.edu",
+                email="  Alexa@CSU.Fullerton.edu ",
                 password="AnotherPass123!",
             )
 

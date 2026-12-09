@@ -3,14 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sign Up</title>
-    <link rel="stylesheet" href="css/styles.css" />
+    <title>Sign Up · Spotter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
   </head>
   <body>
 
     <header class="site_header">
       <div class="inner_header">
-        <a href="/" class="title1">Titan Spot Watch</a>
+        <a href="/" class="brand" aria-label="Titan Spot Watch home">
+          <span class="brand_mark" aria-hidden="true">P</span>
+          <span class="brand_text">Titan Spot Watch</span>
+        </a>
         <nav class="nav_links">
           <a href="/login" class="loginbtn">Log in</a>
           <a href="/signup" class="signupbtn">Sign up</a>
@@ -20,49 +26,64 @@
 
     <main>
       <section class="signup_section">
-        <form class="auth_form" id="signup-form" method="post" action="/signup">
-          <h1>Create your account</h1>
-          <p class="auth1">Join Spotter to log where you parked and see real counts.</p>
-
-          {% if error_message %}
-            <p role="alert">{{ error_message }}</p>
-          {% endif %}
-
-          <div class="form_group">
-            <label for="signup-first-name">First name</label>
-            <input type="text" id="signup-first-name" name="first_name" required autocomplete="given-name" value="{{ form_data.first_name }}" />
+        <div class="auth_layout">
+          <div class="auth_aside" style="background-image: url('{{ url_for('static', filename='img/eastside-north.svg') }}')">
+            <h2>Stop searching every level.</h2>
+            <p>Log your structure and level in seconds, then find your car the moment class ends.</p>
           </div>
 
-          <div class="form_group">
-            <label for="signup-last-name">Last name</label>
-            <input type="text" id="signup-last-name" name="last_name" required autocomplete="family-name" value="{{ form_data.last_name }}" />
-          </div>
+          <form class="auth_form" id="signup-form" method="post" action="/signup">
+            <h1>Create your account</h1>
+            <p class="auth1">Join Spotter with your CSUF email. It's free.</p>
 
-          <div class="form_group">
-            <label for="signup-email">Email</label>
-            <input type="email" id="signup-email" name="email" required autocomplete="email" value="{{ form_data.email }}" />
-          </div>
+            {% if error_message %}
+              <p class="notice notice_error" role="alert">{{ error_message }}</p>
+            {% endif %}
 
-          <div class="form_group">
-            <label for="signup-password">Password</label>
-            <input type="password" id="signup-password" name="password" required autocomplete="new-password" minlength="10" />
-          </div>
+            <div class="form_row">
+              <div class="form_group">
+                <label for="signup-first-name">First name</label>
+                <input type="text" id="signup-first-name" name="first_name" required maxlength="50" autocomplete="given-name" value="{{ form_data.first_name }}" />
+              </div>
 
-          <div class="form_group">
-            <label for="signup-password-confirm">Confirm password</label>
-            <input type="password" id="signup-password-confirm" name="password_confirm" required autocomplete="new-password" minlength="10" />
-          </div>
+              <div class="form_group">
+                <label for="signup-last-name">Last name</label>
+                <input type="text" id="signup-last-name" name="last_name" required maxlength="50" autocomplete="family-name" value="{{ form_data.last_name }}" />
+              </div>
+            </div>
 
-          <button type="submit" class="authbtn">Sign up</button>
+            <div class="form_group">
+              <label for="signup-email">CSUF email</label>
+              <input type="email" id="signup-email" name="email" required maxlength="254" autocomplete="email" placeholder="you@csu.fullerton.edu" value="{{ form_data.email }}" />
+            </div>
 
-          <p class="auth_switch">Already have an account?
-            <a href="/login">Log in</a></p>
-        </form>
+            <div class="form_group">
+              <label for="signup-password">Password</label>
+              <input type="password" id="signup-password" name="password" required autocomplete="new-password" minlength="10" maxlength="128" aria-describedby="password-hint" />
+              <span class="form_hint" id="password-hint">At least 10 characters.</span>
+            </div>
+
+            <div class="form_group">
+              <label for="signup-password-confirm">Confirm password</label>
+              <input type="password" id="signup-password-confirm" name="password_confirm" required autocomplete="new-password" minlength="10" maxlength="128" />
+            </div>
+
+            <button type="submit" class="authbtn">Create account</button>
+
+            <p class="auth_switch">Already have an account?
+              <a href="/login">Log in</a></p>
+          </form>
+        </div>
       </section>
     </main>
+
     <footer class="site_footer">
       <div class="inner_footer">
-        <p>Built by CSUF students for CSUF students</p>
+        <a href="/" class="brand brand_small">
+          <span class="brand_mark" aria-hidden="true">P</span>
+          <span class="brand_text">Titan Spot Watch</span>
+        </a>
+        <p>Built by CSUF students for CSUF students · CPSC 362 project</p>
       </div>
     </footer>
   </body>

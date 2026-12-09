@@ -1,42 +1,183 @@
-﻿from pathlib import Path
+﻿from datetime import datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+import hashlib
+import hmac
 import os
 import secrets
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 
 from account_creation.account_creation.accountlogic import AccountService
+from account_creation.account_creation.mailer import send_reset_email
 from account_creation.account_creation.parking import SQLiteParkingRepository
 from account_creation.account_creation.storage import SQLiteUserRepository
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-PARKING_STRUCTURES = (
-    "Nutwood Structure",
-    "State College Structure",
-    "Eastside North",
-    "Eastside South",
-    "S8 / S10",
+# Sample figures for the home page board. They are illustrative only and are
+# not connected to live campus occupancy data.
+STRUCTURES = (
+    {"name": "Nutwood Structure", "image": "img/nutwood.svg",
+     "spaces": "582", "status": "open", "status_label": "Open"},
+    {"name": "State College Structure", "image": "img/state-college.svg",
+     "spaces": "1,054", "status": "open", "status_label": "Open"},
+    {"name": "Eastside North", "image": "img/eastside-north.svg",
+     "spaces": "391", "status": "open", "status_label": "Open"},
+    {"name": "Eastside South", "image": "img/eastside-south.svg",
+     "spaces": "0", "status": "full", "status_label": "Full"},
+    {"name": "S8 / S10", "image": "img/s8-s10.svg",
+     "spaces": "47", "status": "low", "status_label": "Filling up"},
 )
+PARKING_STRUCTURES = tuple(structure["name"] for structure in STRUCTURES)
+STRUCTURE_IMAGES = {structure["name"]: structure["image"] for structure in STRUCTURES}
 PARKING_LEVELS = ("1", "2", "3", "4", "5")
 
 
-def create_app(account_service=None, parking_repository=None):
+def friendly_time(value):
+    """Show a stored ISO timestamp as local time, e.g. 'Dec 8, 10:47 PM'."""
+    try:
+        moment = datetime.fromisoformat(value).astimezone()
+    except (TypeError, ValueError):
+        return value
+    return f"{moment:%b} {moment.day}, {moment:%I:%M %p}".replace(" 0", " ")
+
+
+def load_secret_key():
+    """Use SECRET_KEY if set; otherwise keep one in a private local file.
+
+    A key that stays the same across restarts means students stay logged in
+    when the server restarts. The file is listed in .gitignore so it is never
+    uploaded to GitHub.
+    """
+    if os.environ.get("SECRET_KEY"):
+        return os.environ["SECRET_KEY"]
+    key_file = PROJECT_ROOT / ".flask_secret_key"
+    try:
+        key = key_file.read_text().strip()
+        if key:
+            return key
+    except FileNotFoundError:
+        pass
+    key = secrets.token_hex(32)
+    key_file.write_text(key)
+    key_file.chmod(0o600)
+    return key
+
+
+def password_stamp(account):
+    """A short fingerprint of the password hash, kept in the login cookie.
+
+    When the password changes the fingerprint changes too, so a reset logs
+    out every other browser that was signed in to the account.
+    """
+    return hashlib.sha256(account["password_hash"].encode("utf-8")).hexdigest()[:32]
+
+
+def create_app(account_service=None, parking_repository=None, reset_email_sender=None):
     app = Flask(
         __name__,
         template_folder=str(PROJECT_ROOT),
         static_folder=str(PROJECT_ROOT / "css"),
         static_url_path="/css",
     )
-    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+    app.config.update(
+        SECRET_KEY=load_secret_key(),
+        SESSION_COOKIE_HTTPONLY=True,
+        # Browsers won't send the login cookie with form posts from other
+        # sites, which blocks cross-site request forgery on our forms.
+        SESSION_COOKIE_SAMESITE="Lax",
+        # Forms here are tiny; refuse oversized requests.
+        MAX_CONTENT_LENGTH=16 * 1024,
+    )
+    app.jinja_env.filters["friendly_time"] = friendly_time
     database_path = str(PROJECT_ROOT / "parking_accounts.db")
     service = account_service or AccountService(
         SQLiteUserRepository(database_path)
     )
     parking = parking_repository or SQLiteParkingRepository(database_path)
+    send_reset = reset_email_sender or send_reset_email
+
+    def reset_link_base():
+        """Where reset links should point.
+
+        Set PUBLIC_BASE_URL (for example https://spotter.example.edu) when the
+        site is hosted. Without it, links are only made for local addresses,
+        so a forged Host header can't make us email a link to another site.
+        """
+        configured = os.environ.get("PUBLIC_BASE_URL", "").strip()
+        if configured:
+            return configured.rstrip("/")
+        host = urlsplit(request.host_url).hostname
+        if host in ("127.0.0.1", "localhost", "::1"):
+            return request.host_url.rstrip("/")
+        return None
+
+    def current_user():
+        """Return the logged-in account, or None.
+
+        The cookie must still match a real account with the same email, so a
+        leftover cookie can never open someone else's account (for example
+        after the database is reset and ids are handed out again).
+        """
+        user_id = session.get("user_id")
+        if user_id is None:
+            return None
+        account = service.repository.get_user_by_id(user_id)
+        if (
+            account is None
+            or account["email"] != session.get("email")
+            or not hmac.compare_digest(password_stamp(account), session.get("stamp", ""))
+        ):
+            session.clear()
+            return None
+        return account
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        if session.get("user_id") or request.path.startswith("/reset-password/"):
+            # Pages with personal data or reset links shouldn't be cached.
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        return render_template(
+            "error.html",
+            title="Page not found",
+            message="We couldn't find that page. It may have moved, or the link may be wrong.",
+        ), 404
+
+    @app.errorhandler(405)
+    def method_not_allowed(_error):
+        return render_template(
+            "error.html",
+            title="That didn't work",
+            message="That page can't be used that way. Head back and try again.",
+        ), 405
+
+    @app.errorhandler(413)
+    def too_large(_error):
+        return render_template(
+            "error.html",
+            title="That was too much",
+            message="The form you sent was too large. Please shorten it and try again.",
+        ), 413
+
+    @app.errorhandler(500)
+    def server_error(_error):
+        return render_template(
+            "error.html",
+            title="Something went wrong",
+            message="Sorry, something broke on our end. Please try again in a moment.",
+        ), 500
 
     @app.get("/")
     def home():
-        return render_template("index.html")
+        return render_template("index.html", structures=STRUCTURES)
 
     @app.route("/signup", methods=["GET", "POST"])
     def signup():
@@ -92,17 +233,24 @@ def create_app(account_service=None, parking_repository=None):
             password = request.form.get("password", "")
             try:
                 user = service.login(email, password)
-            except ValueError:
+            except ValueError as error:
+                # Only the lockout message is shown as-is. Everything else
+                # stays generic so the page never reveals which emails exist.
+                message = (
+                    str(error)
+                    if str(error) == AccountService.LOCKED_MESSAGE
+                    else "Invalid email or password."
+                )
                 return (
-                    render_template(
-                        "login.html",
-                        error_message="Invalid email or password.",
-                    ),
+                    render_template("login.html", error_message=message),
                     401,
                 )
             session.clear()
+            account = service.repository.get_user_by_id(user["user_id"])
             session["user_id"] = user["user_id"]
+            session["email"] = user["email"]
             session["first_name"] = user["first_name"]
+            session["stamp"] = password_stamp(account)
             return redirect(url_for("dashboard"))
 
         return render_template(
@@ -110,27 +258,33 @@ def create_app(account_service=None, parking_repository=None):
             success_message=(
                 "Account created. Please log in."
                 if request.args.get("registered") == "1"
+                else "Your password was changed. Please log in with your new password."
+                if request.args.get("reset") == "1"
                 else None
             ),
         )
 
     @app.get("/dashboard")
     def dashboard():
-        if "user_id" not in session:
+        user = current_user()
+        if user is None:
             return redirect(url_for("login"))
-        user_id = session["user_id"]
+        user_id = user["user_id"]
         return render_template(
             "dashboard.html",
-            first_name=session["first_name"],
+            first_name=user["first_name"],
             active=parking.get_active(user_id),
             recent=parking.get_recent(user_id),
             parking_structures=PARKING_STRUCTURES,
+            structures=STRUCTURES,
+            structure_images=STRUCTURE_IMAGES,
             levels=PARKING_LEVELS,
         )
 
     @app.post("/dashboard/park")
     def log_parking():
-        if "user_id" not in session:
+        user = current_user()
+        if user is None:
             return redirect(url_for("login"))
 
         structure = request.form.get("structure", "")
@@ -139,20 +293,74 @@ def create_app(account_service=None, parking_repository=None):
             flash("Choose a valid parking structure and level.", "error")
             return redirect(url_for("dashboard"))
 
-        parking.log_parking(session["user_id"], structure, level)
+        parking.log_parking(user["user_id"], structure, level)
         flash("Your parking location was logged.", "success")
         return redirect(url_for("dashboard"))
 
     @app.post("/dashboard/leave")
     def mark_left():
-        if "user_id" not in session:
+        user = current_user()
+        if user is None:
             return redirect(url_for("login"))
 
-        if parking.mark_left(session["user_id"]):
+        if parking.mark_left(user["user_id"]):
             flash("Your parking session is marked as ended.", "success")
         else:
             flash("There is no active parking location to end.", "error")
         return redirect(url_for("dashboard"))
+
+    @app.route("/forgot-password", methods=["GET", "POST"])
+    def forgot_password():
+        if request.method == "GET":
+            return render_template("forgot_password.html", sent=False)
+
+        email = request.form.get("email", "")
+        reset = service.create_password_reset(email)
+        if reset is not None:
+            to_address, token = reset
+            base = reset_link_base()
+            if base is None:
+                app.logger.error(
+                    "Password reset requested but PUBLIC_BASE_URL is not set; no email sent."
+                )
+            else:
+                account = service.repository.get_user_by_email(to_address)
+                link = base + url_for("reset_password", token=token)
+                send_reset(
+                    to_address,
+                    account["first_name"],
+                    link,
+                    AccountService.RESET_LINK_LIFETIME_SECONDS // 60,
+                )
+        # Same answer whether or not the email has an account.
+        return render_template("forgot_password.html", sent=True)
+
+    @app.route("/reset-password/<token>", methods=["GET", "POST"])
+    def reset_password(token):
+        try:
+            service.check_password_reset_token(token)
+        except ValueError as error:
+            return render_template(
+                "reset_password.html", token=None, error_message=str(error)
+            ), 400
+
+        if request.method == "GET":
+            return render_template("reset_password.html", token=token)
+
+        password = request.form.get("password", "")
+        if password != request.form.get("password_confirm", ""):
+            return render_template(
+                "reset_password.html", token=token, error_message="Passwords do not match."
+            ), 400
+        try:
+            service.reset_password(token, password)
+        except ValueError as error:
+            return render_template(
+                "reset_password.html", token=token, error_message=str(error)
+            ), 400
+
+        session.clear()
+        return redirect(url_for("login", reset="1"))
 
     @app.post("/logout")
     def logout():

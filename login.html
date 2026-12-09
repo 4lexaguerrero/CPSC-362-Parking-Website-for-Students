@@ -3,14 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Log In</title>
-    <link rel="stylesheet" href="css/styles.css" />
+    <title>Log In · Spotter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
   </head>
   <body>
 
     <header class="site_header">
       <div class="inner_header">
-        <a href="/" class="title1">Titan Spot Watch</a>
+        <a href="/" class="brand" aria-label="Titan Spot Watch home">
+          <span class="brand_mark" aria-hidden="true">P</span>
+          <span class="brand_text">Titan Spot Watch</span>
+        </a>
         <nav class="nav_links">
           <a href="/login" class="loginbtn">Log in</a>
           <a href="/signup" class="signupbtn">Sign up</a>
@@ -20,39 +26,53 @@
 
     <main>
       <section class="auth_wrap">
-        <div class="auth_card" id="login-form">
-          <h1>Welcome Back</h1>
-          <p class="auth1">Log in to see live counts and report where you parked</p>
-          {% if success_message %}
-            <p role="status">{{ success_message }}</p>
-          {% endif %}
-          {% if error_message %}
-            <p role="alert">{{ error_message }}</p>
-          {% endif %}
+        <div class="auth_layout">
+          <div class="auth_aside" style="background-image: url('{{ url_for('static', filename='img/state-college.svg') }}')">
+            <h2>Good to see you again.</h2>
+            <p>Your active spot and parking history are waiting on your dashboard.</p>
+          </div>
 
-          <form method="post" action="/login">
-            <div class="form_group">
-              <label for="login-email">Email</label>
-              <input type="email" id="login-email" name="email" required autocomplete="email" />
-            </div>
+          <div class="auth_card" id="login-form">
+            <h1>Welcome back</h1>
+            <p class="auth1">Log in to see your spot and report where you parked.</p>
+            {% if success_message %}
+              <p class="notice notice_success" role="status">{{ success_message }}</p>
+            {% endif %}
+            {% if error_message %}
+              <p class="notice notice_error" role="alert">{{ error_message }}</p>
+            {% endif %}
 
-            <div class="form_group">
-              <label for="login-password">Password</label>
-              <input type="password" id="login-password" name="password" required autocomplete="current-password" />
-            </div>
+            <form method="post" action="/login">
+              <div class="form_group">
+                <label for="login-email">CSUF email</label>
+                <input type="email" id="login-email" name="email" required maxlength="254" autocomplete="email" placeholder="you@csu.fullerton.edu" />
+              </div>
 
-            <button type="submit" class="auth_submit">Log in</button>
-          </form>
+              <div class="form_group">
+                <div class="label_row">
+                  <label for="login-password">Password</label>
+                  <a href="/forgot-password" class="forgot_link">Forgot password?</a>
+                </div>
+                <input type="password" id="login-password" name="password" required maxlength="128" autocomplete="current-password" />
+              </div>
 
-          <p class="auth_switch">Don't have an account?
-            <a href="/signup">Sign up</a></p>
+              <button type="submit" class="auth_submit">Log in</button>
+            </form>
+
+            <p class="auth_switch">Don't have an account?
+              <a href="/signup">Sign up</a></p>
+          </div>
         </div>
       </section>
     </main>
 
     <footer class="site_footer">
       <div class="inner_footer">
-        <p>Built by CSUF students for CSUF students</p>
+        <a href="/" class="brand brand_small">
+          <span class="brand_mark" aria-hidden="true">P</span>
+          <span class="brand_text">Titan Spot Watch</span>
+        </a>
+        <p>Built by CSUF students for CSUF students · CPSC 362 project</p>
       </div>
     </footer>
   </body>
