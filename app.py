@@ -23,20 +23,21 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 # Lot IDs come from the CSUF parking API. Live counts are loaded in the browser
 # from /api/parking; the figures below are only placeholders shown until then.
 STRUCTURES = (
-    {"name": "Nutwood Structure", "lot_id": "1", "image": "img/nutwood.svg",
+    {"name": "Nutwood Structure", "levels": ('1', '2', '3', '4', '5'), "lot_id": "1", "image": "img/nutwood.svg",
      "spaces": "582", "status": "open", "status_label": "Open"},
-    {"name": "State College Structure", "lot_id": "2", "image": "img/state-college.svg",
+    {"name": "State College Structure", "levels": ('1', '2', '3', '4', '5', '6'), "lot_id": "2", "image": "img/state-college.svg",
      "spaces": "1,054", "status": "open", "status_label": "Open"},
-    {"name": "Eastside North", "lot_id": "3", "image": "img/eastside-north.svg",
+    {"name": "Eastside North", "levels": ('1', '2', '3', '4', '5', '6'), "lot_id": "3", "image": "img/eastside-north.svg",
      "spaces": "391", "status": "open", "status_label": "Open"},
-    {"name": "Eastside South", "lot_id": "4", "image": "img/eastside-south.svg",
+    {"name": "Eastside South", "levels": ('1', '2', '3', '4', '5', '6'), "lot_id": "4", "image": "img/eastside-south.svg",
      "spaces": "0", "status": "full", "status_label": "Full"},
-    {"name": "S8 / S10", "lot_id": "5", "image": "img/s8-s10.svg",
+    {"name": "S8 / S10", "levels": ('Ground',), "lot_id": "5", "image": "img/s8-s10.svg",
      "spaces": "47", "status": "low", "status_label": "Filling up"},
 )
 PARKING_STRUCTURES = tuple(structure["name"] for structure in STRUCTURES)
 STRUCTURE_IMAGES = {structure["name"]: structure["image"] for structure in STRUCTURES}
-PARKING_LEVELS = ("1", "2", "3", "4", "5")
+# Levels differ by structure. S8 / S10 are ground-level lots, not structures.
+STRUCTURE_LEVELS = {structure["name"]: structure["levels"] for structure in STRUCTURES}
 
 
 CSUF_PARKING_URL = (
@@ -112,6 +113,11 @@ def friendly_time(value):
     return f"{moment:%b} {moment.day}, {moment:%I:%M %p}".replace(" 0", " ")
 
 
+def level_label(level):
+    """'Ground' reads as 'Ground level'; numbers read as 'Level 3'."""
+    return "Ground level" if level == "Ground" else f"Level {level}"
+
+
 def load_secret_key():
     """Use SECRET_KEY if set; otherwise keep one in a private local file.
 
@@ -160,6 +166,7 @@ def create_app(account_service=None, parking_repository=None, reset_email_sender
         MAX_CONTENT_LENGTH=16 * 1024,
     )
     app.jinja_env.filters["friendly_time"] = friendly_time
+    app.jinja_env.filters["level_label"] = level_label
     database_path = str(PROJECT_ROOT / "parking_accounts.db")
     service = account_service or AccountService(
         SQLiteUserRepository(database_path)
@@ -357,7 +364,7 @@ def create_app(account_service=None, parking_repository=None, reset_email_sender
             parking_structures=PARKING_STRUCTURES,
             structures=STRUCTURES,
             structure_images=STRUCTURE_IMAGES,
-            levels=PARKING_LEVELS,
+            structure_levels=STRUCTURE_LEVELS,
         )
 
     @app.post("/dashboard/park")
@@ -368,7 +375,7 @@ def create_app(account_service=None, parking_repository=None, reset_email_sender
 
         structure = request.form.get("structure", "")
         level = request.form.get("level", "")
-        if structure not in PARKING_STRUCTURES or level not in PARKING_LEVELS:
+        if level not in STRUCTURE_LEVELS.get(structure, ()):
             flash("Choose a valid parking structure and level.", "error")
             return redirect(url_for("dashboard"))
 

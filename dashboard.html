@@ -56,7 +56,7 @@
           {% endif %}
           <div class="parked_info">
             <span class="parked_label">Currently logged</span>
-            <strong>{{ active.structure }}, Level {{ active.level }}</strong>
+            <strong>{{ active.structure }}, {{ active.level | level_label }}</strong>
             <span class="parked_time">since {{ active.parked_at | friendly_time }}</span>
           </div>
         </div>
@@ -81,10 +81,7 @@
             <div class="form_group">
               <label for="park-level">Level</label>
               <select id="park-level" name="level" required>
-                <option value="" disabled selected>Choose a level</option>
-                {% for level in levels %}
-                <option value="{{ level }}">{{ level }}</option>
-                {% endfor %}
+                <option value="" disabled selected>Choose a structure first</option>
               </select>
             </div>
           </div>
@@ -122,7 +119,7 @@
             {% if structure_images.get(log.structure) %}
             <img class="history_img" src="{{ url_for('static', filename=structure_images[log.structure]) }}" alt="" />
             {% endif %}
-            <span class="history_place">{{ log.structure }}, Level {{ log.level }}</span>
+            <span class="history_place">{{ log.structure }}, {{ log.level | level_label }}</span>
             <span class="history_time">
               {{ log.parked_at | friendly_time }}{% if log.left_at %} · left {{ log.left_at | friendly_time }}{% else %}
               · <span class="still_parked">still parked</span>{% endif %}
@@ -147,6 +144,28 @@
       <p>Built by CSUF students for CSUF students · CPSC 362 project</p>
     </div>
   </footer>
+  <script id="structure-levels" type="application/json">{{ structure_levels | tojson }}</script>
+  <script>
+    // Fill the Level menu with only the levels the chosen structure has.
+    (function () {
+      var levels = JSON.parse(document.getElementById("structure-levels").textContent);
+      var structure = document.getElementById("park-structure");
+      var level = document.getElementById("park-level");
+      if (!structure || !level) return;
+      structure.addEventListener("change", function () {
+        var options = levels[structure.value] || [];
+        level.innerHTML = "";
+        options.forEach(function (name) {
+          var option = document.createElement("option");
+          option.value = name;
+          option.textContent = name === "Ground" ? "Ground level" : "Level " + name;
+          level.appendChild(option);
+        });
+        if (options.length === 1) { level.value = options[0]; }
+        else { var first = document.createElement("option"); first.value = ""; first.disabled = true; first.selected = true; first.textContent = "Choose a level"; level.insertBefore(first, level.firstChild); }
+      });
+    })();
+  </script>
   <script src="{{ url_for('static', filename='js/parking-config.js') }}"></script>
   <script src="{{ url_for('static', filename='js/parking.js') }}"></script>
   <script src="{{ url_for('static', filename='js/parking-init.js') }}"></script>
