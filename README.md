@@ -7,6 +7,7 @@ their recent parking history.
 ## Features
 
 - CSUF student account signup and login
+- Forgot password with a one-time email reset link
 - Parking location logging by structure and level
 - Active parking session and recent history on the dashboard
 - Sample parking board on the home page
@@ -44,7 +45,15 @@ python app.py
 ```
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser. The app
-creates `parking_accounts.db` in the repository root when it first runs.
+creates `parking_accounts.db` and a private `.flask_secret_key` file in the
+repository root when it first runs. Both are ignored by git.
+
+On macOS, port 5000 is often taken by AirPlay Receiver. If the page doesn't
+load, run on another port instead:
+
+```bash
+python -m flask --app app run --port 5001 --debug
+```
 
 ## Demo walkthrough
 
@@ -56,6 +65,37 @@ creates `parking_accounts.db` in the repository root when it first runs.
 
 Use a demo account and avoid entering real or sensitive information during a
 presentation.
+
+## Forgot password
+
+Select **Forgot password?** on the login page and enter your CSUF email. The
+reset link works once, expires in 30 minutes, and signs the account out
+everywhere else once the new password is saved. The page always shows the
+same message, so it never reveals which emails have accounts.
+
+**Without email set up (the default),** the reset link is printed in the
+terminal running the server. Copy it from there into your browser. This is
+handy for local demos.
+
+**To send real emails,** set these environment variables before starting the
+server. Never put the password in the code or commit it.
+
+```bash
+export SMTP_HOST=smtp.gmail.com
+export SMTP_PORT=587
+export SMTP_USERNAME=your.sender@example.com
+export SMTP_PASSWORD=your-app-password
+```
+
+If the site is hosted somewhere other than your own computer, also set
+`PUBLIC_BASE_URL` (for example `https://spotter.example.edu`) so reset links
+point to the right address. Without it, links are only created for local
+addresses.
+
+## Login protection
+
+After 5 wrong passwords in a row, an account is locked for 15 minutes and then
+unlocks on its own. Resetting the password also unlocks it.
 
 ## Run tests
 

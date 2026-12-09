@@ -3,15 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Spotter</title>
-    <link rel="stylesheet" href="css/styles.css" />
+    <title>Spotter · CSUF Student Parking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
   </head>
   <body>
 
     <header class="site_header">
       <div class="inner_header">
-        <a href="/" class="title1">Titan Spot Watch</a>
+        <a href="/" class="brand" aria-label="Titan Spot Watch home">
+          <span class="brand_mark" aria-hidden="true">P</span>
+          <span class="brand_text">Titan Spot Watch</span>
+        </a>
         <nav class="nav_links">
+          <a href="#structures" class="nav_text">Structures</a>
+          <a href="#how" class="nav_text">How it works</a>
           <a href="/login" class="loginbtn">Log in</a>
           <a href="/signup" class="signupbtn">Sign up</a>
         </nav>
@@ -21,79 +29,111 @@
     <main>
       <section class="hero">
         <div class="hero_content">
-          <h1>Welcome to Spotter</h1>
-          <p>Check sample parking information for campus structures, then log
-            where you parked so you can find it later.</p>
-          <div class="hero_count">
-            <a href="#board" class="livecountbtn">View sample board</a>
+          <span class="eyebrow">Built for Cal State Fullerton students</span>
+          <h1>Park. Log it. <span class="accent">Find it later.</span></h1>
+          <p>Spotter keeps track of the structure and level where you parked, so
+            you never have to wander five floors of the Nutwood Structure
+            looking for your car after class.</p>
+          <div class="hero_actions">
+            <a href="/signup" class="accountbtn">Get started free</a>
+            <a href="#structures" class="ghostbtn">Browse structures</a>
           </div>
+          <dl class="hero_stats">
+            <div><dt>5</dt><dd>campus structures</dd></div>
+            <div><dt>2 taps</dt><dd>to log your spot</dd></div>
+            <div><dt>100%</dt><dd>student built</dd></div>
+          </dl>
         </div>
 
-        <section class="board" id="board" aria-labelledby="board-heading">
-          <div class="board-head">
-            <h2 class="board-title" id="board-heading">Sample Structure Data</h2>
-            <span class="board-updated">Illustrative only · not live availability</span>
+        <div class="hero_visual">
+          <img src="{{ url_for('static', filename=structures[0].image) }}"
+               alt="Illustration of a multi-level campus parking structure" />
+          <div class="hero_float" aria-hidden="true">
+            <span class="float_label">Your spot</span>
+            <strong>Nutwood Structure</strong>
+            <span class="float_level">Level 3 · logged 8:42 AM</span>
           </div>
-
-          <ul class="board_rows">
-            <li class="board_row" data-status="open">
-              <span class="row-name">Nutwood Structure</span>
-              <span class="row-count">582</span>
-            </li>
-            <li class="board_row" data-status="open">
-              <span class="row-name">State College Structure</span>
-              <span class="row-count">1,054</span>
-            </li>
-            <li class="board_row" data-status="open">
-              <span class="row-name">Eastside North</span>
-              <span class="row-count">391</span>
-            </li>
-            <li class="board_row" data-status="full">
-              <span class="row-name">Eastside South</span>
-              <span class="row-count">Full</span>
-            </li>
-            <li class="board_row" data-status="open">
-              <span class="row-name">S8 / S10</span>
-              <span class="row-count">47</span>
-            </li>
-          </ul>
-        </section>
+        </div>
       </section>
 
-      <section class="how-it-works">
-        <h2>Three simple things</h2>
+      <section class="structures" id="structures" aria-labelledby="structures-heading">
+        <div class="section_head">
+          <div>
+            <span class="eyebrow">Campus parking</span>
+            <h2 id="structures-heading">Parking structures</h2>
+          </div>
+          <span class="sample_badge">Sample data · not live availability</span>
+        </div>
+
+        <ul class="structure_grid">
+          {% for structure in structures %}
+          <li class="structure_card" data-status="{{ structure.status }}">
+            <div class="structure_media">
+              <img src="{{ url_for('static', filename=structure.image) }}"
+                   alt="Illustration of {{ structure.name }}" loading="lazy" />
+              <span class="status_pill status_{{ structure.status }}">{{ structure.status_label }}</span>
+            </div>
+            <div class="structure_body">
+              <h3>{{ structure.name }}</h3>
+              <p class="structure_count">
+                <span class="count_num">{{ structure.spaces }}</span>
+                <span class="count_label">open spaces (sample)</span>
+              </p>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        <p class="fine_print">Figures are illustrative only. Spotter is not yet connected
+          to live campus occupancy data, so don't use them to choose a structure.</p>
+      </section>
+
+      <section class="how-it-works" id="how" aria-labelledby="how-heading">
+        <div class="section_head">
+          <div>
+            <span class="eyebrow">How it works</span>
+            <h2 id="how-heading">Three simple steps</h2>
+          </div>
+        </div>
         <ol class="how-steps">
           <li>
-            <span class="how-num"></span>
+            <span class="how-num">01</span>
             <h3>Choose a structure</h3>
-            <p>
-              Use the sample board as a visual preview, not as current availability.
-            </p>
+            <p>Pick the structure you're heading to. Use the board as a visual
+              preview, not current availability.</p>
           </li>
           <li>
-            <span class="how-num"></span>
+            <span class="how-num">02</span>
             <h3>Log your spot</h3>
-            <p>Sign in and save the structure and level where you parked.</p>
+            <p>Sign in and save the structure and level where you parked in
+              a couple of taps.</p>
           </li>
           <li>
-            <span class="how-num"></span>
+            <span class="how-num">03</span>
             <h3>Find it later</h3>
-            <p>
-              Return to your dashboard to see your active spot and recent parking
-              history.
-            </p>
+            <p>Come back to your dashboard to see your active spot and your
+              recent parking history.</p>
           </li>
         </ol>
       </section>
 
-      <section class="final">
-        <a href="/signup" class="accountbtn">Get Started</a>
+      <section class="cta_band">
+        <div class="cta_inner">
+          <div>
+            <h2>Never forget where you parked again.</h2>
+            <p>Create a free account with your CSUF email.</p>
+          </div>
+          <a href="/signup" class="accountbtn">Create your account</a>
+        </div>
       </section>
     </main>
 
     <footer class="site_footer">
       <div class="inner_footer">
-        <p>Built by CSUF students for CSUF students</p>
+        <a href="/" class="brand brand_small">
+          <span class="brand_mark" aria-hidden="true">P</span>
+          <span class="brand_text">Titan Spot Watch</span>
+        </a>
+        <p>Built by CSUF students for CSUF students · CPSC 362 project</p>
       </div>
     </footer>
   </body>

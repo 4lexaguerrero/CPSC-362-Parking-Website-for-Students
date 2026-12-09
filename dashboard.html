@@ -3,15 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Spotter</title>
-    <link rel="stylesheet" href="css/styles.css" />
-    <link rel="stylesheet" href="css/dashboard.css" />
+    <title>Dashboard · Spotter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
   </head>
   <body>
 
     <header class="site_header">
       <div class="inner_header">
-        <a href="/" class="title1">Titan Spot Watch</a>
+        <a href="/" class="brand" aria-label="Titan Spot Watch home">
+          <span class="brand_mark" aria-hidden="true">P</span>
+          <span class="brand_text">Titan Spot Watch</span>
+        </a>
         <nav class="nav_links">
           <span class="nav_greeting">Hi, {{ first_name }}</span>
           <a href="/dashboard" class="loginbtn">Dashboard</a>
@@ -23,23 +29,34 @@
     </header>
 
     <main class="dash">
-      <h1 class="dash_title">Welcome, {{ first_name }}</h1>
+      <div class="dash_header">
+        <span class="eyebrow">Your dashboard</span>
+        <h1 class="dash_title">Welcome, {{ first_name }}</h1>
+        <p class="dash_sub">Log where you parked and check your recent spots.</p>
+      </div>
 
       {% for category, message in get_flashed_messages(with_categories=true) %}
-      <p class="dash_flash {{ 'dash_flash_error' if category == 'error' else '' }}"
+      <p class="notice {{ 'notice_error' if category == 'error' else 'notice_success' }}"
       role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
       {% endfor %}
 
       <div class="dash_grid">
 
         <section class="dash_card" aria-labelledby="park-heading">
-          <h2 id="park_heading">Where are you parked?</h2>
+          <h2 id="park-heading">Where are you parked?</h2>
 
           {% if active %}
           <div class="parked_now">
-            <span class="parked_label">Currently logged</span>
-            <strong>{{ active.structure }}, Level {{ active.level }}</strong>
-            <span class="parked_time"> since {{ active.parked_at }}</span>
+            {% if structure_images.get(active.structure) %}
+            <img class="parked_img"
+                 src="{{ url_for('static', filename=structure_images[active.structure]) }}"
+                 alt="Illustration of {{ active.structure }}" />
+            {% endif %}
+            <div class="parked_info">
+              <span class="parked_label">Currently logged</span>
+              <strong>{{ active.structure }}, Level {{ active.level }}</strong>
+              <span class="parked_time">since {{ active.parked_at | friendly_time }}</span>
+            </div>
           </div>
           <form method="post" action="/dashboard/leave">
             <button type="submit" class="dash_btn dash_btn_secondary">I've left</button>
@@ -48,24 +65,26 @@
           {% endif %}
 
           <form method="post" action="/dashboard/park" class="park_form">
-            <div class="form_group">
-              <label for="park-structure">Structure</label>
-              <select id="park-structure" name="structure" required>
-                <option value="" disabled selected>Choose a structure</option>
-                {% for structure in parking_structures %}
-                <option value="{{ structure }}">{{ structure }}</option>
-                {% endfor %}
-              </select>
-            </div>
+            <div class="form_row">
+              <div class="form_group">
+                <label for="park-structure">Structure</label>
+                <select id="park-structure" name="structure" required>
+                  <option value="" disabled selected>Choose a structure</option>
+                  {% for structure in parking_structures %}
+                  <option value="{{ structure }}">{{ structure }}</option>
+                  {% endfor %}
+                </select>
+              </div>
 
-            <div class="form_group">
-              <label for="park-level">Level</label>
-              <select id="park-level" name="level" required>
-                <option value="" disabled selected>Choose a level</option>
-                {% for level in levels %}
-                <option value="{{ level }}">{{ level }}</option>
-                {% endfor %}
-              </select>
+              <div class="form_group">
+                <label for="park-level">Level</label>
+                <select id="park-level" name="level" required>
+                  <option value="" disabled selected>Choose a level</option>
+                  {% for level in levels %}
+                  <option value="{{ level }}">{{ level }}</option>
+                  {% endfor %}
+                </select>
+              </div>
             </div>
 
             <button type="submit" class="authbtn">Log my parking</button>
@@ -74,12 +93,22 @@
 
         <section class="board" aria-labelledby="availability-heading">
           <div class="board-head">
-            <h2 class="board-title" id="availability-heading">Parking availability</h2>
-            <span class="board-updated">Live campus data is not connected</span>
+            <h2 class="board-title" id="availability-heading">Campus structures</h2>
+            <span class="board-updated">Sample data · not live</span>
           </div>
 
-          <p class="dash_hint">
-            The sample figures on the home page are not current availability.
+          <ul class="mini_list">
+            {% for structure in structures %}
+            <li class="mini_row" data-status="{{ structure.status }}">
+              <img src="{{ url_for('static', filename=structure.image) }}" alt="" />
+              <span class="mini_name">{{ structure.name }}</span>
+              <span class="mini_count">{{ 'Full' if structure.status == 'full' else structure.spaces }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+
+          <p class="board_note">
+            These figures are illustrative, not current availability.
             Your parking reports are saved to your account history.
           </p>
         </section>
@@ -90,9 +119,13 @@
           <ul class="history_list">
             {% for log in recent %}
             <li>
-              <span>{{ log.structure }}, Level {{ log.level }}</span>
+              {% if structure_images.get(log.structure) %}
+              <img class="history_img"
+                   src="{{ url_for('static', filename=structure_images[log.structure]) }}" alt="" />
+              {% endif %}
+              <span class="history_place">{{ log.structure }}, Level {{ log.level }}</span>
               <span class="history_time">
-                {{ log.parked_at }}{% if log.left_at %} · left {{ log.left_at }}{% else %} · still parked{% endif %}
+                {{ log.parked_at | friendly_time }}{% if log.left_at %} · left {{ log.left_at | friendly_time }}{% else %} · <span class="still_parked">still parked</span>{% endif %}
               </span>
             </li>
             {% endfor %}
@@ -107,7 +140,11 @@
 
     <footer class="site_footer">
       <div class="inner_footer">
-        <p>Built by CSUF students for CSUF students</p>
+        <a href="/" class="brand brand_small">
+          <span class="brand_mark" aria-hidden="true">P</span>
+          <span class="brand_text">Titan Spot Watch</span>
+        </a>
+        <p>Built by CSUF students for CSUF students · CPSC 362 project</p>
       </div>
     </footer>
   </body>
