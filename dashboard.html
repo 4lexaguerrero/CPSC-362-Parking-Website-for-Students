@@ -1,151 +1,155 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dashboard · Spotter</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
-  </head>
-  <body>
 
-    <header class="site_header">
-      <div class="inner_header">
-        <a href="/" class="brand" aria-label="Titan Spot Watch home">
-          <span class="brand_mark" aria-hidden="true">P</span>
-          <span class="brand_text">Titan Spot Watch</span>
-        </a>
-        <nav class="nav_links">
-          <span class="nav_greeting">Hi, {{ first_name }}</span>
-          <a href="/dashboard" class="loginbtn">Dashboard</a>
-          <form method="post" action="/logout">
-            <button type="submit" class="signupbtn">Log out</button>
-          </form>
-        </nav>
-      </div>
-    </header>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard · Spotter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
+</head>
 
-    <main class="dash">
-      <div class="dash_header">
-        <span class="eyebrow">Your dashboard</span>
-        <h1 class="dash_title">Welcome, {{ first_name }}</h1>
-        <p class="dash_sub">Log where you parked and check your recent spots.</p>
-      </div>
+<body>
 
-      {% for category, message in get_flashed_messages(with_categories=true) %}
-      <p class="notice {{ 'notice_error' if category == 'error' else 'notice_success' }}"
+  <header class="site_header">
+    <div class="inner_header">
+      <a href="/" class="brand" aria-label="Titan Spot Watch home">
+        <span class="brand_mark" aria-hidden="true">P</span>
+        <span class="brand_text">Titan Spot Watch</span>
+      </a>
+      <nav class="nav_links">
+        <span class="nav_greeting">Hi, {{ first_name }}</span>
+        <a href="/dashboard" class="loginbtn">Dashboard</a>
+        <form method="post" action="/logout">
+          <button type="submit" class="signupbtn">Log out</button>
+        </form>
+      </nav>
+    </div>
+  </header>
+
+  <main class="dash">
+    <div class="dash_header">
+      <span class="eyebrow">Your dashboard</span>
+      <h1 class="dash_title">Welcome, {{ first_name }}</h1>
+      <p class="dash_sub">Log where you parked and check your recent spots.</p>
+    </div>
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="notice {{ 'notice_error' if category == 'error' else 'notice_success' }}"
       role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
-      {% endfor %}
+    {% endfor %}
 
-      <div class="dash_grid">
+    <div class="dash_grid">
 
-        <section class="dash_card" aria-labelledby="park-heading">
-          <h2 id="park-heading">Where are you parked?</h2>
+      <section class="dash_card" aria-labelledby="park-heading">
+        <h2 id="park-heading">Where are you parked?</h2>
 
-          {% if active %}
-          <div class="parked_now">
-            {% if structure_images.get(active.structure) %}
-            <img class="parked_img"
-                 src="{{ url_for('static', filename=structure_images[active.structure]) }}"
-                 alt="Illustration of {{ active.structure }}" />
+        {% if active %}
+        <div class="parked_now">
+          {% if structure_images.get(active.structure) %}
+          <img class="parked_img" src="{{ url_for('static', filename=structure_images[active.structure]) }}"
+            alt="Illustration of {{ active.structure }}" />
+          {% endif %}
+          <div class="parked_info">
+            <span class="parked_label">Currently logged</span>
+            <strong>{{ active.structure }}, Level {{ active.level }}</strong>
+            <span class="parked_time">since {{ active.parked_at | friendly_time }}</span>
+          </div>
+        </div>
+        <form method="post" action="/dashboard/leave">
+          <button type="submit" class="dash_btn dash_btn_secondary">I've left</button>
+        </form>
+        <p class="dash_hint">Parked somewhere new? Log it below and your old spot closes automatically.</p>
+        {% endif %}
+
+        <form method="post" action="/dashboard/park" class="park_form">
+          <div class="form_row">
+            <div class="form_group">
+              <label for="park-structure">Structure</label>
+              <select id="park-structure" name="structure" required>
+                <option value="" disabled selected>Choose a structure</option>
+                {% for structure in parking_structures %}
+                <option value="{{ structure }}">{{ structure }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form_group">
+              <label for="park-level">Level</label>
+              <select id="park-level" name="level" required>
+                <option value="" disabled selected>Choose a level</option>
+                {% for level in levels %}
+                <option value="{{ level }}">{{ level }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="authbtn">Log my parking</button>
+        </form>
+      </section>
+
+      <section class="board" aria-labelledby="availability-heading">
+        <div class="board-head">
+          <h2 class="board-title" id="availability-heading">Campus structures</h2>
+          <span class="board-updated">Live from CSUF Parking</span>
+        </div>
+
+        <ul class="mini_list">
+          {% for structure in structures %}
+          <li class="mini_row" data-parking-lot="{{ structure.lot_id }}">
+            <img src="{{ url_for('static', filename=structure.image) }}" alt="" />
+            <span class="mini_name">{{ structure.name }}</span>
+            <span class="mini_count"><span data-parking-available>—</span> open <span data-parking-status
+                class="mini_status">Loading</span></span>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <p class="board_note" data-parking-message role="status">Loading parking data…</p>
+      </section>
+
+      <section class="dash_card dash_wide" aria-labelledby="history-heading">
+        <h2 id="history-heading">Your recent parking</h2>
+        {% if recent %}
+        <ul class="history_list">
+          {% for log in recent %}
+          <li>
+            {% if structure_images.get(log.structure) %}
+            <img class="history_img" src="{{ url_for('static', filename=structure_images[log.structure]) }}" alt="" />
             {% endif %}
-            <div class="parked_info">
-              <span class="parked_label">Currently logged</span>
-              <strong>{{ active.structure }}, Level {{ active.level }}</strong>
-              <span class="parked_time">since {{ active.parked_at | friendly_time }}</span>
-            </div>
-          </div>
-          <form method="post" action="/dashboard/leave">
-            <button type="submit" class="dash_btn dash_btn_secondary">I've left</button>
-          </form>
-          <p class="dash_hint">Parked somewhere new? Log it below and your old spot closes automatically.</p>
-          {% endif %}
+            <span class="history_place">{{ log.structure }}, Level {{ log.level }}</span>
+            <span class="history_time">
+              {{ log.parked_at | friendly_time }}{% if log.left_at %} · left {{ log.left_at | friendly_time }}{% else %}
+              · <span class="still_parked">still parked</span>{% endif %}
+            </span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="dash_hint">Nothing logged yet. Your first report will show up here.</p>
+        {% endif %}
+      </section>
 
-          <form method="post" action="/dashboard/park" class="park_form">
-            <div class="form_row">
-              <div class="form_group">
-                <label for="park-structure">Structure</label>
-                <select id="park-structure" name="structure" required>
-                  <option value="" disabled selected>Choose a structure</option>
-                  {% for structure in parking_structures %}
-                  <option value="{{ structure }}">{{ structure }}</option>
-                  {% endfor %}
-                </select>
-              </div>
+    </div>
+  </main>
 
-              <div class="form_group">
-                <label for="park-level">Level</label>
-                <select id="park-level" name="level" required>
-                  <option value="" disabled selected>Choose a level</option>
-                  {% for level in levels %}
-                  <option value="{{ level }}">{{ level }}</option>
-                  {% endfor %}
-                </select>
-              </div>
-            </div>
+  <footer class="site_footer">
+    <div class="inner_footer">
+      <a href="/" class="brand brand_small">
+        <span class="brand_mark" aria-hidden="true">P</span>
+        <span class="brand_text">Titan Spot Watch</span>
+      </a>
+      <p>Built by CSUF students for CSUF students · CPSC 362 project</p>
+    </div>
+  </footer>
+  <script src="{{ url_for('static', filename='js/parking-config.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/parking.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/parking-init.js') }}"></script>
+</body>
 
-            <button type="submit" class="authbtn">Log my parking</button>
-          </form>
-        </section>
-
-        <section class="board" aria-labelledby="availability-heading">
-          <div class="board-head">
-            <h2 class="board-title" id="availability-heading">Campus structures</h2>
-            <span class="board-updated">Sample data · not live</span>
-          </div>
-
-          <ul class="mini_list">
-            {% for structure in structures %}
-            <li class="mini_row" data-status="{{ structure.status }}">
-              <img src="{{ url_for('static', filename=structure.image) }}" alt="" />
-              <span class="mini_name">{{ structure.name }}</span>
-              <span class="mini_count">{{ 'Full' if structure.status == 'full' else structure.spaces }}</span>
-            </li>
-            {% endfor %}
-          </ul>
-
-          <p class="board_note">
-            These figures are illustrative, not current availability.
-            Your parking reports are saved to your account history.
-          </p>
-        </section>
-
-        <section class="dash_card dash_wide" aria-labelledby="history-heading">
-          <h2 id="history-heading">Your recent parking</h2>
-          {% if recent %}
-          <ul class="history_list">
-            {% for log in recent %}
-            <li>
-              {% if structure_images.get(log.structure) %}
-              <img class="history_img"
-                   src="{{ url_for('static', filename=structure_images[log.structure]) }}" alt="" />
-              {% endif %}
-              <span class="history_place">{{ log.structure }}, Level {{ log.level }}</span>
-              <span class="history_time">
-                {{ log.parked_at | friendly_time }}{% if log.left_at %} · left {{ log.left_at | friendly_time }}{% else %} · <span class="still_parked">still parked</span>{% endif %}
-              </span>
-            </li>
-            {% endfor %}
-          </ul>
-          {% else %}
-          <p class="dash_hint">Nothing logged yet. Your first report will show up here.</p>
-          {% endif %}
-        </section>
-
-      </div>
-    </main>
-
-    <footer class="site_footer">
-      <div class="inner_footer">
-        <a href="/" class="brand brand_small">
-          <span class="brand_mark" aria-hidden="true">P</span>
-          <span class="brand_text">Titan Spot Watch</span>
-        </a>
-        <p>Built by CSUF students for CSUF students · CPSC 362 project</p>
-      </div>
-    </footer>
-  </body>
 </html>
