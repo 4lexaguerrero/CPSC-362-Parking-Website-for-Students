@@ -625,7 +625,7 @@ img {
   background: linear-gradient(180deg, rgba(11, 23, 40, 0.05) 30%, rgba(11, 23, 40, 0.88));
 }
 
-.auth_aside > * {
+.auth_aside>* {
   position: relative;
 }
 
@@ -934,6 +934,7 @@ button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -943,4 +944,38 @@ button:focus-visible {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Live availability states set by js/parking.js (data-parking-state) */
+.structure_card[data-parking-state="available"] .status_pill {
+  background: var(--open-soft);
+  color: var(--open);
+}
+
+.structure_card[data-parking-state="almost-full"] .status_pill,
+.structure_card[data-parking-state="almost-full"] .count_num {
+  background: var(--low-soft);
+  color: var(--low);
+}
+
+.structure_card[data-parking-state="almost-full"] .count_num {
+  background: none;
+}
+
+.structure_card[data-parking-state="full"] .status_pill {
+  background: var(--full-soft);
+  color: var(--full);
+}
+
+.structure_card[data-parking-state="full"] .count_num {
+  color: var(--full);
+}
+
+.structure_card[data-parking-state="unavailable"] .status_pill {
+  background: #eee;
+  color: #666;
+}
+
+.structure_card[data-parking-state="unavailable"] .count_num {
+  color: #888;
 }

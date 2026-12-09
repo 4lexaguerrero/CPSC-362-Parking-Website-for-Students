@@ -3,10 +3,15 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import hashlib
 import hmac
+import json
 import os
 import secrets
+import threading
+import time
+import urllib.request
+from xml.etree import ElementTree
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 
 from account_creation.account_creation.accountlogic import AccountService
 from account_creation.account_creation.mailer import send_reset_email
@@ -15,23 +20,88 @@ from account_creation.account_creation.storage import SQLiteUserRepository
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-# Sample figures for the home page board. They are illustrative only and are
-# not connected to live campus occupancy data.
+# Lot IDs come from the CSUF parking API. Live counts are loaded in the browser
+# from /api/parking; the figures below are only placeholders shown until then.
 STRUCTURES = (
-    {"name": "Nutwood Structure", "image": "img/nutwood.svg",
+    {"name": "Nutwood Structure", "levels": ('1', '2', '3', '4', '5'), "lot_id": "1", "image": "img/nutwood.svg",
      "spaces": "582", "status": "open", "status_label": "Open"},
-    {"name": "State College Structure", "image": "img/state-college.svg",
+    {"name": "State College Structure", "levels": ('1', '2', '3', '4', '5', '6'), "lot_id": "2", "image": "img/state-college.svg",
      "spaces": "1,054", "status": "open", "status_label": "Open"},
-    {"name": "Eastside North", "image": "img/eastside-north.svg",
+    {"name": "Eastside North", "levels": ('1', '2', '3', '4', '5', '6'), "lot_id": "3", "image": "img/eastside-north.svg",
      "spaces": "391", "status": "open", "status_label": "Open"},
-    {"name": "Eastside South", "image": "img/eastside-south.svg",
+    {"name": "Eastside South", "levels": ('1', '2', '3', '4', '5', '6'), "lot_id": "4", "image": "img/eastside-south.svg",
      "spaces": "0", "status": "full", "status_label": "Full"},
-    {"name": "S8 / S10", "image": "img/s8-s10.svg",
+    {"name": "S8 / S10", "levels": ('Ground',), "lot_id": "5", "image": "img/s8-s10.svg",
      "spaces": "47", "status": "low", "status_label": "Filling up"},
 )
 PARKING_STRUCTURES = tuple(structure["name"] for structure in STRUCTURES)
 STRUCTURE_IMAGES = {structure["name"]: structure["image"] for structure in STRUCTURES}
-PARKING_LEVELS = ("1", "2", "3", "4", "5")
+# Levels differ by structure. S8 / S10 are ground-level lots, not structures.
+STRUCTURE_LEVELS = {structure["name"]: structure["levels"] for structure in STRUCTURES}
+
+
+CSUF_PARKING_URL = (
+    "https://parking.fullerton.edu/ParkingLotCounts/"
+    "LotCountsWithLevelWS.asmx/GetAllLotCountsWithLevel"
+)
+PARKING_CACHE_SECONDS = 60
+PARKING_TIMEOUT_SECONDS = 15
+
+
+class ParkingFeed:
+    """Fetches CSUF lot counts and shares one 60-second cache across all users."""
+
+    def __init__(self, fetch=None, clock=time.monotonic):
+        self._fetch = fetch or self._fetch_from_csuf
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._fetched_at = None
+        self._result = ({"error": "Not loaded"}, 503)
+
+    @staticmethod
+    def _fetch_from_csuf():
+        # CSUF's server refuses Python's default client name, so we send
+        # browser-style headers.
+        request = urllib.request.Request(
+            CSUF_PARKING_URL,
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                    "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+                ),
+                "Accept": "application/json, text/xml;q=0.9, */*;q=0.8",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=PARKING_TIMEOUT_SECONDS) as response:
+            text = response.read().decode("utf-8-sig")
+        try:
+            return json.loads(text)
+        except ValueError:
+            # Some ASMX services answer in XML. Turn each record into a dict.
+            root = ElementTree.fromstring(text)
+            rows = []
+            for record in root.iter():
+                children = list(record)
+                if children and not any(list(child) for child in children):
+                    rows.append({child.tag.split("}")[-1]: (child.text or "").strip() for child in children})
+            return rows
+
+    def get(self):
+        with self._lock:
+            now = self._clock()
+            if self._fetched_at is not None and now - self._fetched_at < PARKING_CACHE_SECONDS:
+                return self._result
+            self._fetched_at = now
+            try:
+                data = self._fetch()
+                rows = data if isinstance(data, list) else (data or {}).get("d") or (data or {}).get("data") or (data or {}).get("Data")
+                if not isinstance(rows, list):
+                    raise ValueError("Unexpected API response format")
+                self._result = (rows, 200)
+            except Exception as error:  # upstream problems must not crash the site
+                print("CSUF API:", error)
+                self._result = ({"error": "CSUF parking data unavailable"}, 502)
+            return self._result
 
 
 def friendly_time(value):
@@ -41,6 +111,11 @@ def friendly_time(value):
     except (TypeError, ValueError):
         return value
     return f"{moment:%b} {moment.day}, {moment:%I:%M %p}".replace(" 0", " ")
+
+
+def level_label(level):
+    """'Ground' reads as 'Ground level'; numbers read as 'Level 3'."""
+    return "Ground level" if level == "Ground" else f"Level {level}"
 
 
 def load_secret_key():
@@ -74,7 +149,7 @@ def password_stamp(account):
     return hashlib.sha256(account["password_hash"].encode("utf-8")).hexdigest()[:32]
 
 
-def create_app(account_service=None, parking_repository=None, reset_email_sender=None):
+def create_app(account_service=None, parking_repository=None, reset_email_sender=None, parking_feed=None):
     app = Flask(
         __name__,
         template_folder=str(PROJECT_ROOT),
@@ -91,6 +166,7 @@ def create_app(account_service=None, parking_repository=None, reset_email_sender
         MAX_CONTENT_LENGTH=16 * 1024,
     )
     app.jinja_env.filters["friendly_time"] = friendly_time
+    app.jinja_env.filters["level_label"] = level_label
     database_path = str(PROJECT_ROOT / "parking_accounts.db")
     service = account_service or AccountService(
         SQLiteUserRepository(database_path)
@@ -174,6 +250,16 @@ def create_app(account_service=None, parking_repository=None, reset_email_sender
             title="Something went wrong",
             message="Sorry, something broke on our end. Please try again in a moment.",
         ), 500
+
+    feed = parking_feed or ParkingFeed()
+
+    @app.get("/api/parking")
+    def parking_availability():
+        body, status = feed.get()
+        response = jsonify(body)
+        response.status_code = status
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/")
     def home():
@@ -278,7 +364,7 @@ def create_app(account_service=None, parking_repository=None, reset_email_sender
             parking_structures=PARKING_STRUCTURES,
             structures=STRUCTURES,
             structure_images=STRUCTURE_IMAGES,
-            levels=PARKING_LEVELS,
+            structure_levels=STRUCTURE_LEVELS,
         )
 
     @app.post("/dashboard/park")
@@ -289,7 +375,7 @@ def create_app(account_service=None, parking_repository=None, reset_email_sender
 
         structure = request.form.get("structure", "")
         level = request.form.get("level", "")
-        if structure not in PARKING_STRUCTURES or level not in PARKING_LEVELS:
+        if level not in STRUCTURE_LEVELS.get(structure, ()):
             flash("Choose a valid parking structure and level.", "error")
             return redirect(url_for("dashboard"))
 

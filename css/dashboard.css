@@ -255,3 +255,23 @@
     padding-left: 70px;
   }
 }
+
+/* Live availability states set by js/parking.js (data-parking-state) */
+.mini_row[data-parking-state="almost-full"] .mini_count {
+  color: #F2B856;
+}
+
+.mini_row[data-parking-state="full"] .mini_count {
+  color: #F08470;
+}
+
+.mini_row[data-parking-state="unavailable"] .mini_count {
+  color: #9AA6B2;
+}
+
+.mini_status {
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.85;
+  margin-left: 4px;
+}
